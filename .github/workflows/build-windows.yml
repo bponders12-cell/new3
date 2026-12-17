@@ -49,7 +49,7 @@ jobs:
           node-version: "22"
 
       - name: Install dependencies
-        run: npm install
+        run: npm install --legacy-peer-deps
 
       - name: Typecheck
         run: npm run lint
@@ -60,7 +60,7 @@ jobs:
           npm run build:server
 
       - name: Install Electron packager
-        run: npm install --no-save electron@^35.0.0 electron-builder@^26.0.12
+        run: npm install --no-save --legacy-peer-deps electron@^35.0.0 electron-builder@^26.0.12
 
       - name: Package Windows executables
         run: npx electron-builder --config electron/electron-builder.json --win --publish never
