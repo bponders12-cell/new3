@@ -1,0 +1,76 @@
+name: Build Windows App
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "electron/**"
+      - "server.ts"
+      - "index.html"
+      - "package.json"
+      - "vite.config.ts"
+      - ".github/workflows/build-windows.yml"
+  pull_request:
+    paths:
+      - "src/**"
+      - "electron/**"
+      - "server.ts"
+      - "index.html"
+      - "package.json"
+      - "vite.config.ts"
+      - ".github/workflows/build-windows.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-windows:
+    name: Build Windows (.exe installer & portable)
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            /*
+            !/.repos/
+          sparse-checkout-cone-mode: false
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Typecheck
+        run: npm run lint
+
+      - name: Build web UI and server bundle
+        run: |
+          npm run build
+          npm run build:server
+
+      - name: Install Electron packager
+        run: npm install --no-save electron@^35.0.0 electron-builder@^26.0.12
+
+      - name: Package Windows executables
+        run: npx electron-builder --config electron/electron-builder.json --win --publish never
+
+      - name: Upload Windows installers
+        uses: actions/upload-artifact@v4
+        with:
+          name: t3-code-windows-x64
+          path: |
+            release/*.exe
+            release/*.blockmap
+          retention-days: 30
+          if-no-files-found: error
